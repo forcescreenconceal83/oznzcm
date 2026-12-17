@@ -1,0 +1,151 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "instructions": [
+    "AGENTS.md"
+  ],
+  "share": "disabled",
+  "watcher": {
+    "ignore": [
+      ".git/**",
+      ".venv/**",
+      "**/node_modules/**",
+      "**/__pycache__/**",
+      "**/dist/**",
+      "**/build/**",
+      "**/target/**",
+      "**/release/**",
+      "experiments/**",
+      "**/.env",
+      "**/.env.*"
+    ]
+  },
+  "permission": {
+    "read": "allow",
+    "edit": {
+      "*": "allow",
+      "**/.env": "deny",
+      "**/.env.*": "deny",
+      "**/*.dpapi.json": "deny"
+    },
+    "glob": "allow",
+    "grep": "allow",
+    "list": "allow",
+    "bash": "allow",
+    "task": "allow",
+    "external_directory": {
+      "*": "allow",
+      "**/.env": "deny",
+      "**/.env.*": "deny",
+      "**/*.dpapi.json": "deny",
+      "~/.ssh/**": "deny",
+      "~/.config/opencode/auth.json": "deny"
+    },
+    "todowrite": "allow",
+    "question": "allow",
+    "webfetch": "allow",
+    "websearch": "allow",
+    "lsp": "allow",
+    "doom_loop": "allow",
+    "skill": "allow"
+  },
+  "agent": {
+    "build": {
+      "permission": {
+        "read": "allow",
+        "edit": {
+          "*": "allow"
+        },
+        "bash": "allow",
+        "webfetch": "allow",
+        "websearch": "allow"
+      }
+    },
+    "general": {
+      "permission": {
+        "read": "allow",
+        "edit": "allow",
+        "bash": "allow",
+        "webfetch": "allow",
+        "websearch": "allow"
+      }
+    }
+  },
+  "mcp": {
+    "xau-trading": {
+      "type": "local",
+      "command": [
+        ".venv/Scripts/python.exe",
+        "-m",
+        "backend.trading_mcp"
+      ],
+      "cwd": ".",
+      "environment": {
+        "XAU_MCP_TRADING": "1"
+      },
+      "enabled": true,
+      "timeout": 15000
+    },
+    "github": {
+      "type": "local",
+      "command": [
+        "npx",
+        "-y",
+        "@modelcontextprotocol/server-github"
+      ],
+      "cwd": ".",
+      "environment": {
+        "GITHUB_PERSONAL_ACCESS_TOKEN": "{env:GITHUB_PERSONAL_ACCESS_TOKEN}"
+      },
+      "enabled": false,
+      "timeout": 30000
+    },
+    "playwright": {
+      "type": "local",
+      "command": [
+        "npx",
+        "-y",
+        "@playwright/mcp@latest"
+      ],
+      "cwd": ".",
+      "enabled": false,
+      "timeout": 30000
+    },
+    "context7": {
+      "type": "local",
+      "command": [
+        "npx",
+        "-y",
+        "@upstash/context7-mcp@latest"
+      ],
+      "cwd": ".",
+      "environment": {
+        "CONTEXT7_API_KEY": "{env:CONTEXT7_API_KEY}"
+      },
+      "enabled": false,
+      "timeout": 30000
+    },
+    "netdata": {
+      "type": "local",
+      "command": [
+        "npx",
+        "-y",
+        "@netdata/netdata-mcp"
+      ],
+      "cwd": ".",
+      "environment": {
+        "NETDATA_URL": "{env:NETDATA_URL}"
+      },
+      "enabled": false,
+      "timeout": 30000
+    },
+    "figma": {
+      "type": "remote",
+      "url": "https://mcp.figma.com/mcp",
+      "enabled": true,
+      "timeout": 60000
+    }
+  },
+  "experimental": {
+    "mcp_timeout": 30000
+  }
+}

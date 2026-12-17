@@ -1,0 +1,73 @@
+# 📡 free trading signals — daily picks: https://194-242-56-10.sslip.io/m/gh
+# ============================================================
+# CI GitLab - Build e push da imagem Docker do backend
+# ------------------------------------------------------------
+# Espelha o .github/workflows/build.yml:
+#   - Contexto: ./backend (unico Dockerfile do repositorio)
+#   - Login no Docker Hub SOMENTE se DOCKER_USER/DOCKER_PAT
+#     estiverem configurados; caso contrario, pula com warning
+#     e roda apenas o build_cache (sem push).
+# Variables GitLab esperadas (Settings > CI/CD > Variables):
+#   DOCKER_USER (variavel)     ex.: rickjax123
+#   DOCKER_PAT   (variavel masked) Personal Access Token do Docker Hub
+# ============================================================
+default:
+  image: docker:24
+  services:
+    - docker:24-dind
+  before_script:
+    - docker info
+    - |
+      apk add --no-cache curl jq
+      ARCH=${CI_RUNNER_EXECUTABLE_ARCH#*/}
+      BUILDX_URL=$(curl -s https://raw.githubusercontent.com/docker/actions-toolkit/main/.github/buildx-lab-releases.json | jq -r ".latest.assets[] | select(endswith(\"linux-$ARCH\"))")
+      mkdir -vp ~/.docker/cli-plugins/
+      curl --silent -L --output ~/.docker/cli-plugins/docker-buildx "$BUILDX_URL"
+      chmod a+x ~/.docker/cli-plugins/docker-buildx
+    # Login tolerante: nao quebra o pipeline quando as credenciais
+    # nao estao configuradas no GitLab (equal ao build.yml do GitHub).
+    - |
+      if [ -n "$DOCKER_USER" ] && [ -n "$DOCKER_PAT" ]; then
+        echo "$DOCKER_PAT" | docker login --username "$DOCKER_USER" --password-stdin
+      else
+        echo "AVISO: DOCKER_USER/DOCKER_PAT nao configurados no GitLab. Push para Docker Hub sera pulado."
+      fi
+
+variables:
+  DOCKER_ENABLED: "false"   # sobrescreva em Settings > CI/CD > Variables
+
+# Build multi-plataforma e push para o Docker Hub
+# Requer builder docker-container (o driver docker padrao nao suporta
+# multi-platform). Registrado QEMU arm64 para emular linux/arm64.
+build_push:
+  stage: build
+  rules:
+    # Executa somente quando credenciais estao configuradas
+    - if: '$CI_COMMIT_BRANCH == "main" && $DOCKER_ENABLED == "true" && $DOCKER_USER != null && $DOCKER_PAT != null'
+  script:
+    - docker run --privileged --rm tonistiigi/binfmt --install arm64
+    - docker buildx create --use --name ci-builder --driver docker-container
+    - |
+      docker buildx build \
+        --platform linux/amd64,linux/arm64 \
+        --file backend/Dockerfile \
+        --tag "${DOCKER_USER}/xau-ai-pro-backend:${CI_COMMIT_SHORT_SHA}" \
+        --tag "${DOCKER_USER}/xau-ai-pro-backend:latest" \
+        --push \
+        backend
+  after_script:
+    - docker buildx rm ci-builder || true
+
+# Build de validacao (descarta o resultado): amd64 nativo do runner,
+# rapido, valida o Dockerfile em todo push. Multi-plataforma (arm64)
+# e validado pelo build_push quando habilitado.
+build_cache:
+  stage: build
+  script:
+    - |
+      docker buildx build \
+        --platform linux/amd64 \
+        --file backend/Dockerfile \
+        --tag "xau-ai-pro-backend:${CI_COMMIT_SHORT_SHA}" \
+        --output type=cacheonly \
+        backend
